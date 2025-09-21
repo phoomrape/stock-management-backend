@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Management System - API Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        button { padding: 10px 15px; margin: 5px; cursor: pointer; }
+        .success { color: green; }
+        .error { color: red; }
+        pre { background: #f5f5f5; padding: 10px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Stock Management System - API Test</h1>
+        <p>This page helps you test the API and seed sample data.</p>
+        
+        <div>
+            <h3>1. Seed Sample Data</h3>
+            <button onclick="seedUsers()">Seed Users</button>
+            <button onclick="seedCategories()">Seed Categories</button>
+            <button onclick="seedProducts()">Seed Products</button>
+        </div>
+        
+        <div>
+            <h3>2. Test Login</h3>
+            <button onclick="testLogin('admin')">Login as Admin</button>
+            <button onclick="testLogin('manager')">Login as Manager</button>
+            <button onclick="testLogin('staff')">Login as Staff</button>
+        </div>
+        
+        <div>
+            <h3>3. Test API Endpoints</h3>
+            <button onclick="testCategories()">Get Categories</button>
+            <button onclick="testProducts()">Get Products</button>
+            <button onclick="testDashboard()">Get Dashboard Stats</button>
+        </div>
+        
+        <div id="output"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5001/api';
+        let authToken = '';
+        
+        function log(message, isError = false) {
+            const output = document.getElementById('output');
+            const div = document.createElement('div');
+            div.className = isError ? 'error' : 'success';
+            if (typeof message === 'object') {
+                div.innerHTML = `<pre>${JSON.stringify(message, null, 2)}</pre>`;
+            } else {
+                div.textContent = message;
+            }
+            output.appendChild(div);
+            output.scrollTop = output.scrollHeight;
+        }
+        
+        async function apiCall(endpoint, method = 'GET', data = null, useAuth = false) {
+            try {
+                const headers = {'Content-Type': 'application/json'};
+                if (useAuth && authToken) {
+                    headers['Authorization'] = `Bearer ${authToken}`;
+                }
+                
+                const response = await fetch(`${API_BASE}${endpoint}`, {
+                    method,
+                    headers,
+                    body: data ? JSON.stringify(data) : null
+                });
+                
+                const result = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(result.message || 'API Error');
+                }
+                
+                return result;
+            } catch (error) {
+                log(`Error: ${error.message}`, true);
+                throw error;
+            }
+        }
+        
+        async function seedUsers() {
+            try {
+                const result = await apiCall('/auth/seed', 'POST');
+                log('Users seeded successfully!');
+                log(result);
+            } catch (error) {
+                // Expected if already seeded
+            }
+        }
+        
+        async function seedCategories() {
+            try {
+                const result = await apiCall('/categories/seed', 'POST');
+                log('Categories seeded successfully!');
+                log(result);
+            } catch (error) {
+                // Expected if already seeded
+            }
+        }
+        
+        async function seedProducts() {
+            try {
+                const result = await apiCall('/products/seed', 'POST');
+                log('Products seeded successfully!');
+                log(result);
+            } catch (error) {
+                // Expected if already seeded
+            }
+        }
+        
+        async function testLogin(role) {
+            try {
+                const credentials = {
+                    admin: { username: 'admin', password: 'admin123' },
+                    manager: { username: 'manager', password: 'manager123' },
+                    staff: { username: 'staff', password: 'staff123' }
+                };
+                
+                const result = await apiCall('/auth/login', 'POST', credentials[role]);
+                authToken = result.token;
+                log(`Logged in as ${role} successfully!`);
+                log(`Token: ${authToken.substring(0, 50)}...`);
+            } catch (error) {
+                log(`Failed to login as ${role}`, true);
+            }
+        }
+        
+        async function testCategories() {
+            try {
+                const result = await apiCall('/categories', 'GET', null, true);
+                log('Categories retrieved successfully!');
+                log(result);
+            } catch (error) {
+                log('Failed to get categories. Please login first.', true);
+            }
+        }
+        
+        async function testProducts() {
+            try {
+                const result = await apiCall('/products', 'GET', null, true);
+                log('Products retrieved successfully!');
+                log(result);
+            } catch (error) {
+                log('Failed to get products. Please login first.', true);
+            }
+        }
+        
+        async function testDashboard() {
+            try {
+                const result = await apiCall('/dashboard/stats', 'GET', null, true);
+                log('Dashboard stats retrieved successfully!');
+                log(result);
+            } catch (error) {
+                log('Failed to get dashboard stats. Please login first.', true);
+            }
+        }
+        
+        // Auto-seed data on page load
+        window.addEventListener('load', async () => {
+            log('Testing API connection...');
+            try {
+                const response = await fetch(`${API_BASE.replace('/api', '')}/`);
+                const result = await response.json();
+                log('Backend API is running!');
+                log(result.message);
+                
+                // Auto seed data
+                await seedUsers();
+                await seedCategories();
+                await seedProducts();
+                
+                log('Ready to test! Try logging in with the buttons above.');
+            } catch (error) {
+                log('Backend API is not running. Please start the backend server first.', true);
+            }
+        });
+    </script>
+</body>
+</html>
